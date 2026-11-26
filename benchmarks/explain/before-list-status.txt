@@ -1,0 +1,59 @@
+-- SELECT o.id::text AS id, o.order_no, o.status, o.production_line, o.quantity, o.total_amount::text AS total_amount, o.created_at, o.updated_at, c.id AS customer_id, c.name AS customer_name, p.id AS product_id, p.sku AS product_sku, p.name AS product_name FROM orders o JOIN customers c ON c.id = o.customer_id JOIN products p ON p.id = o.product_id WHERE o.status = $1 ORDER BY o.created_at DESC, o.id DESC LIMIT $2 OFFSET $3
+-- params: ["printing",20,0]
+
+Limit  (cost=19842.49..19844.83 rows=20 width=161) (actual time=70.453..77.055 rows=20 loops=1)
+  Buffers: shared hit=12988
+  ->  Gather Merge  (cost=19842.49..23563.25 rows=31890 width=161) (actual time=70.449..77.048 rows=20 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=12988
+        ->  Sort  (cost=18842.47..18882.33 rows=15945 width=161) (actual time=64.800..64.806 rows=19 loops=3)
+              Sort Key: o.created_at DESC, o.id DESC
+              Sort Method: top-N heapsort  Memory: 35kB
+              Buffers: shared hit=12988
+              Worker 0:  Sort Method: top-N heapsort  Memory: 35kB
+              Worker 1:  Sort Method: top-N heapsort  Memory: 35kB
+              ->  Hash Join  (cost=597.12..18418.18 rows=15945 width=161) (actual time=39.264..55.976 rows=12538 loops=3)
+                    Hash Cond: (o.product_id = p.id)
+                    Buffers: shared hit=12900
+                    ->  Hash Join  (cost=595.00..18211.20 rows=15945 width=80) (actual time=38.946..50.469 rows=12538 loops=3)
+                          Hash Cond: (o.customer_id = c.id)
+                          Buffers: shared hit=12801
+                          ->  Parallel Seq Scan on orders o  (cost=0.00..17574.33 rows=15945 width=66) (actual time=32.809..39.452 rows=12538 loops=3)
+                                Filter: (status = 'printing'::text)
+                                Rows Removed by Filter: 320795
+                                Buffers: shared hit=12366
+                          ->  Hash  (cost=345.00..345.00 rows=20000 width=18) (actual time=5.920..5.921 rows=20000 loops=3)
+                                Buckets: 32768  Batches: 1  Memory Usage: 1242kB
+                                Buffers: shared hit=435
+                                ->  Seq Scan on customers c  (cost=0.00..345.00 rows=20000 width=18) (actual time=0.036..1.964 rows=20000 loops=3)
+                                      Buffers: shared hit=435
+                    ->  Hash  (cost=1.50..1.50 rows=50 width=27) (actual time=0.070..0.071 rows=50 loops=3)
+                          Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                          Buffers: shared hit=3
+                          ->  Seq Scan on products p  (cost=0.00..1.50 rows=50 width=27) (actual time=0.030..0.038 rows=50 loops=3)
+                                Buffers: shared hit=3
+Settings: effective_cache_size = '2GB', work_mem = '16MB', random_page_cost = '1.1'
+Planning:
+  Buffers: shared hit=10
+Planning Time: 0.854 ms
+Execution Time: 77.646 ms
+
+-- SELECT count(*)::int AS total FROM orders o WHERE o.status = $1
+-- params: ["printing"]
+
+Finalize Aggregate  (cost=18614.41..18614.42 rows=1 width=4) (actual time=39.529..46.496 rows=1 loops=1)
+  Buffers: shared hit=12366
+  ->  Gather  (cost=18614.20..18614.41 rows=2 width=8) (actual time=39.314..46.480 rows=3 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=12366
+        ->  Partial Aggregate  (cost=17614.20..17614.21 rows=1 width=8) (actual time=34.281..34.282 rows=1 loops=3)
+              Buffers: shared hit=12366
+              ->  Parallel Seq Scan on orders o  (cost=0.00..17574.33 rows=15945 width=0) (actual time=26.660..33.432 rows=12538 loops=3)
+                    Filter: (status = 'printing'::text)
+                    Rows Removed by Filter: 320795
+                    Buffers: shared hit=12366
+Settings: effective_cache_size = '2GB', work_mem = '16MB', random_page_cost = '1.1'
+Planning Time: 0.112 ms
+Execution Time: 46.570 ms

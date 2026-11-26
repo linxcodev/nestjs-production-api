@@ -1,0 +1,60 @@
+-- SELECT o.id::text AS id, o.order_no, o.status, o.production_line, o.quantity, o.total_amount::text AS total_amount, o.created_at, o.updated_at, c.id AS customer_id, c.name AS customer_name, p.id AS product_id, p.sku AS product_sku, p.name AS product_name FROM orders o JOIN customers c ON c.id = o.customer_id JOIN products p ON p.id = o.product_id WHERE o.customer_id = $1 ORDER BY o.created_at DESC, o.id DESC LIMIT $2 OFFSET $3
+-- params: [1,20,0]
+
+Limit  (cost=18747.15..18750.45 rows=20 width=161) (actual time=31.044..38.564 rows=20 loops=1)
+  Buffers: shared hit=12489
+  ->  Nested Loop  (cost=18747.15..19930.34 rows=7167 width=161) (actual time=31.042..38.558 rows=20 loops=1)
+        Buffers: shared hit=12489
+        ->  Nested Loop  (cost=18747.00..19673.52 rows=7167 width=80) (actual time=31.010..38.491 rows=20 loops=1)
+              Buffers: shared hit=12457
+              ->  Gather Merge  (cost=18746.71..19581.42 rows=7167 width=66) (actual time=30.955..38.423 rows=20 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=12454
+                    ->  Sort  (cost=17746.69..17754.15 rows=2986 width=66) (actual time=26.088..26.113 rows=455 loops=3)
+                          Sort Key: o.created_at DESC, o.id DESC
+                          Sort Method: quicksort  Memory: 410kB
+                          Buffers: shared hit=12454
+                          Worker 0:  Sort Method: quicksort  Memory: 292kB
+                          Worker 1:  Sort Method: quicksort  Memory: 144kB
+                          ->  Parallel Seq Scan on orders o  (cost=0.00..17574.33 rows=2986 width=66) (actual time=0.036..24.566 rows=2340 loops=3)
+                                Filter: (customer_id = 1)
+                                Rows Removed by Filter: 330994
+                                Buffers: shared hit=12366
+              ->  Materialize  (cost=0.29..2.51 rows=1 width=18) (actual time=0.003..0.003 rows=1 loops=20)
+                    Buffers: shared hit=3
+                    ->  Index Scan using customers_pkey on customers c  (cost=0.29..2.51 rows=1 width=18) (actual time=0.037..0.039 rows=1 loops=1)
+                          Index Cond: (id = 1)
+                          Buffers: shared hit=3
+        ->  Memoize  (cost=0.15..0.17 rows=1 width=27) (actual time=0.002..0.002 rows=1 loops=20)
+              Cache Key: o.product_id
+              Cache Mode: logical
+              Hits: 4  Misses: 16  Evictions: 0  Overflows: 0  Memory Usage: 2kB
+              Buffers: shared hit=32
+              ->  Index Scan using products_pkey on products p  (cost=0.14..0.16 rows=1 width=27) (actual time=0.002..0.002 rows=1 loops=16)
+                    Index Cond: (id = o.product_id)
+                    Buffers: shared hit=32
+Settings: effective_cache_size = '2GB', work_mem = '16MB', random_page_cost = '1.1'
+Planning:
+  Buffers: shared hit=4
+Planning Time: 0.395 ms
+Execution Time: 38.890 ms
+
+-- SELECT count(*)::int AS total FROM orders o WHERE o.customer_id = $1
+-- params: [1]
+
+Finalize Aggregate  (cost=18582.01..18582.03 rows=1 width=4) (actual time=33.940..40.478 rows=1 loops=1)
+  Buffers: shared hit=12366
+  ->  Gather  (cost=18581.80..18582.01 rows=2 width=8) (actual time=33.659..40.465 rows=3 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=12366
+        ->  Partial Aggregate  (cost=17581.80..17581.81 rows=1 width=8) (actual time=28.638..28.639 rows=1 loops=3)
+              Buffers: shared hit=12366
+              ->  Parallel Seq Scan on orders o  (cost=0.00..17574.33 rows=2986 width=0) (actual time=0.053..28.395 rows=2340 loops=3)
+                    Filter: (customer_id = 1)
+                    Rows Removed by Filter: 330994
+                    Buffers: shared hit=12366
+Settings: effective_cache_size = '2GB', work_mem = '16MB', random_page_cost = '1.1'
+Planning Time: 0.132 ms
+Execution Time: 40.544 ms

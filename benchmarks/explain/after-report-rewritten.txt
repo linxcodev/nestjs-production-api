@@ -1,0 +1,32 @@
+-- SELECT day::text, status, orders, cards, revenue FROM ( SELECT (o.created_at AT TIME ZONE $3)::date AS day, o.status, count(*)::int AS orders, sum(o.quantity)::bigint AS cards, sum(o.total_amount)::numeric(18, 2)::text AS revenue FROM orders o WHERE o.created_at >= ($1::date::timestamp AT TIME ZONE $3) AND o.created_at < (($2::date + 1)::timestamp AT TIME ZONE $3) GROUP BY 1, 2 ) cells
+-- params: ["2026-11-06","2026-11-26","Asia/Jakarta"]
+
+Subquery Scan on cells  (cost=26910.41..26927.57 rows=58 width=84) (actual time=227.976..238.613 rows=58 loops=1)
+  Buffers: shared hit=12398
+  ->  Finalize GroupAggregate  (cost=26910.41..26927.28 rows=58 width=56) (actual time=227.972..238.590 rows=58 loops=1)
+        Group Key: (((o.created_at AT TIME ZONE 'Asia/Jakarta'::text))::date), o.status
+        Buffers: shared hit=12398
+        ->  Gather Merge  (cost=26910.41..26923.94 rows=116 width=60) (actual time=227.956..238.355 rows=170 loops=1)
+              Workers Planned: 2
+              Workers Launched: 2
+              Buffers: shared hit=12398
+              ->  Sort  (cost=25910.39..25910.53 rows=58 width=60) (actual time=215.644..215.648 rows=57 loops=3)
+                    Sort Key: (((o.created_at AT TIME ZONE 'Asia/Jakarta'::text))::date), o.status
+                    Sort Method: quicksort  Memory: 31kB
+                    Buffers: shared hit=12398
+                    Worker 0:  Sort Method: quicksort  Memory: 31kB
+                    Worker 1:  Sort Method: quicksort  Memory: 31kB
+                    ->  Partial HashAggregate  (cost=25907.67..25908.69 rows=58 width=60) (actual time=215.538..215.564 rows=57 loops=3)
+                          Group Key: ((o.created_at AT TIME ZONE 'Asia/Jakarta'::text))::date, o.status
+                          Batches: 1  Memory Usage: 56kB
+                          Buffers: shared hit=12366
+                          Worker 0:  Batches: 1  Memory Usage: 48kB
+                          Worker 1:  Batches: 1  Memory Usage: 48kB
+                          ->  Parallel Seq Scan on orders o  (cost=0.00..20699.33 rows=416667 width=22) (actual time=0.091..139.282 rows=333333 loops=3)
+                                Filter: ((created_at >= '2026-11-05 17:00:00+00'::timestamp with time zone) AND (created_at < '2026-11-26 17:00:00+00'::timestamp with time zone))
+                                Buffers: shared hit=12366
+Settings: effective_cache_size = '2GB', work_mem = '16MB', random_page_cost = '1.1'
+Planning:
+  Buffers: shared hit=6 read=2
+Planning Time: 0.369 ms
+Execution Time: 238.718 ms

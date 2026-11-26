@@ -1,0 +1,170 @@
+{
+  "machine": {
+    "cpu": "12th Gen Intel(R) Core(TM) i3-1215U",
+    "cores": 8,
+    "memoryGb": 23,
+    "os": "Linux 7.3.3-200.fc44.x86_64",
+    "node": "v22.22.2",
+    "postgres": "17.12",
+    "orders": 1000000,
+    "date": "2026-11-26"
+  },
+  "db": [
+    {
+      "id": "list-first-page",
+      "label": "Orders: first page, no filter",
+      "phase": "before",
+      "runs": 10,
+      "medianMs": 548,
+      "minMs": 523,
+      "maxMs": 622
+    },
+    {
+      "id": "list-status",
+      "label": "Orders: status=printing, first page",
+      "phase": "before",
+      "runs": 10,
+      "medianMs": 132,
+      "minMs": 122,
+      "maxMs": 159
+    },
+    {
+      "id": "list-customer",
+      "label": "Orders: customerId=1, first page",
+      "phase": "before",
+      "runs": 10,
+      "medianMs": 97.13,
+      "minMs": 89.65,
+      "maxMs": 109
+    },
+    {
+      "id": "list-deep-page",
+      "label": "Orders: page at row 500,000",
+      "phase": "before",
+      "runs": 10,
+      "medianMs": 993,
+      "minMs": 882,
+      "maxMs": 1075
+    },
+    {
+      "id": "report-legacy",
+      "label": "Daily report: 2026-11-06 → 2026-11-26 (correlated subqueries)",
+      "phase": "before",
+      "runs": 3,
+      "medianMs": 47407,
+      "minMs": 43014,
+      "maxMs": 48349
+    },
+    {
+      "id": "report-rewritten",
+      "label": "Daily report: 2026-11-06 → 2026-11-26 (single GROUP BY, no index)",
+      "phase": "before",
+      "runs": 10,
+      "medianMs": 616,
+      "minMs": 335,
+      "maxMs": 1676
+    },
+    {
+      "id": "list-first-page",
+      "label": "Orders: first page, no filter",
+      "phase": "after",
+      "runs": 50,
+      "medianMs": 1.81,
+      "minMs": 1.53,
+      "maxMs": 2.85
+    },
+    {
+      "id": "list-status",
+      "label": "Orders: status=printing, first page",
+      "phase": "after",
+      "runs": 50,
+      "medianMs": 1.72,
+      "minMs": 1.11,
+      "maxMs": 2.31
+    },
+    {
+      "id": "list-customer",
+      "label": "Orders: customerId=1, first page",
+      "phase": "after",
+      "runs": 50,
+      "medianMs": 0.98,
+      "minMs": 0.68,
+      "maxMs": 1.49
+    },
+    {
+      "id": "list-deep-page",
+      "label": "Orders: page at row 500,000",
+      "phase": "after",
+      "runs": 50,
+      "medianMs": 1.42,
+      "minMs": 1.07,
+      "maxMs": 2.43
+    },
+    {
+      "id": "report-legacy",
+      "label": "Daily report: 2026-11-06 → 2026-11-26 (correlated subqueries + indexes)",
+      "phase": "after",
+      "runs": 3,
+      "medianMs": 17775,
+      "minMs": 17259,
+      "maxMs": 17986
+    },
+    {
+      "id": "report-rewritten",
+      "label": "Daily report: 2026-11-06 → 2026-11-26 (single GROUP BY + covering index)",
+      "phase": "after",
+      "runs": 20,
+      "medianMs": 202,
+      "minMs": 178,
+      "maxMs": 212
+    }
+  ],
+  "http": [
+    {
+      "label": "GET /v1/orders/legacy (OFFSET + COUNT)",
+      "path": "/v1/orders/legacy?status=printing&page=1",
+      "phase": "before",
+      "requestsPerSec": 30,
+      "p50Ms": 643,
+      "p99Ms": 939,
+      "errors": 0
+    },
+    {
+      "label": "GET /v1/orders (keyset)",
+      "path": "/v1/orders?status=printing&limit=20",
+      "phase": "after",
+      "requestsPerSec": 1311,
+      "p50Ms": 14,
+      "p99Ms": 30,
+      "errors": 0
+    },
+    {
+      "label": "GET /v1/orders (keyset, cursor at row 500,000)",
+      "path": "/v1/orders?limit=20&cursor=WyIyMDI2LTExLTE2VDEyOjU5OjA4Ljg1N1oiLCI1MDAwMDEiXQ",
+      "phase": "after",
+      "requestsPerSec": 1376,
+      "p50Ms": 13,
+      "p99Ms": 26,
+      "errors": 0
+    },
+    {
+      "label": "GET /v1/reports/daily-production (Postgres, no cache)",
+      "path": "/v1/reports/daily-production?from=2026-11-06&to=2026-11-26",
+      "phase": "after",
+      "requestsPerSec": 6,
+      "p50Ms": 1816,
+      "p99Ms": 5888,
+      "errors": 0
+    },
+    {
+      "label": "GET /v1/reports/daily-production (Redis hit)",
+      "path": "/v1/reports/daily-production?from=2026-11-06&to=2026-11-26",
+      "phase": "after",
+      "requestsPerSec": 3189,
+      "p50Ms": 5,
+      "p99Ms": 12,
+      "errors": 0
+    }
+  ],
+  "cachedReportP50Ms": 1.86
+}

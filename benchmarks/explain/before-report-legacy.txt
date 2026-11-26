@@ -1,0 +1,41 @@
+-- SELECT d::date::text AS day, s.status, ( SELECT count(*) FROM orders o WHERE (o.created_at AT TIME ZONE $3)::date = d::date AND o.status = s.status)::int AS orders, ( SELECT coalesce(sum(o.quantity), 0) FROM orders o WHERE (o.created_at AT TIME ZONE $3)::date = d::date AND o.status = s.status)::bigint AS cards, ( SELECT coalesce(sum(o.total_amount), 0) FROM orders o WHERE (o.created_at AT TIME ZONE $3)::date = d::date AND o.status = s.status)::numeric(18, 2)::text AS revenue FROM generate_series($1::date, $2::date, interval '1 day') d CROSS JOIN unnest($4::text[]) WITH ORDINALITY s(status, ord) ORDER BY d, s.ord
+-- params: ["2026-11-06","2026-11-26","Asia/Jakarta",["pending","printing","quality_check","packed","shipped","cancelled"]]
+
+Sort  (cost=627626281.59..627626296.59 rows=6000 width=124) (actual time=47034.565..47034.576 rows=126 loops=1)
+  Sort Key: d.d, s.ord
+  Sort Method: quicksort  Memory: 34kB
+  Buffers: shared hit=4674348
+  ->  Nested Loop  (cost=0.01..627625905.07 rows=6000 width=124) (actual time=662.957..47034.007 rows=126 loops=1)
+        Buffers: shared hit=4674348
+        ->  Function Scan on unnest s  (cost=0.00..0.06 rows=6 width=40) (actual time=440.281..440.291 rows=6 loops=1)
+        ->  Function Scan on generate_series d  (cost=0.01..10.01 rows=1000 width=8) (actual time=0.005..0.043 rows=21 loops=6)
+        SubPlan 1
+          ->  Aggregate  (cost=34868.08..34868.09 rows=1 width=8) (actual time=121.652..121.653 rows=1 loops=126)
+                Buffers: shared hit=1558116
+                ->  Seq Scan on orders o  (cost=0.00..34866.00 rows=833 width=0) (actual time=82.221..121.241 rows=7937 loops=126)
+                      Filter: ((status = s.status) AND (((created_at AT TIME ZONE 'Asia/Jakarta'::text))::date = (d.d)::date))
+                      Rows Removed by Filter: 992063
+                      Buffers: shared hit=1558116
+        SubPlan 2
+          ->  Aggregate  (cost=34868.08..34868.09 rows=1 width=8) (actual time=123.593..123.593 rows=1 loops=126)
+                Buffers: shared hit=1558116
+                ->  Seq Scan on orders o_1  (cost=0.00..34866.00 rows=833 width=4) (actual time=82.494..123.183 rows=7937 loops=126)
+                      Filter: ((status = s.status) AND (((created_at AT TIME ZONE 'Asia/Jakarta'::text))::date = (d.d)::date))
+                      Rows Removed by Filter: 992063
+                      Buffers: shared hit=1558116
+        SubPlan 3
+          ->  Aggregate  (cost=34868.08..34868.10 rows=1 width=32) (actual time=124.503..124.503 rows=1 loops=126)
+                Buffers: shared hit=1558116
+                ->  Seq Scan on orders o_2  (cost=0.00..34866.00 rows=833 width=6) (actual time=83.626..123.621 rows=7937 loops=126)
+                      Filter: ((status = s.status) AND (((created_at AT TIME ZONE 'Asia/Jakarta'::text))::date = (d.d)::date))
+                      Rows Removed by Filter: 992063
+                      Buffers: shared hit=1558116
+Settings: effective_cache_size = '2GB', work_mem = '16MB', random_page_cost = '1.1'
+Planning:
+  Buffers: shared hit=18
+Planning Time: 0.622 ms
+JIT:
+  Functions: 33
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 3.733 ms (Deform 1.677 ms), Inlining 83.750 ms, Optimization 198.030 ms, Emission 158.756 ms, Total 444.268 ms
+Execution Time: 47038.800 ms

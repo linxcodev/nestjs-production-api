@@ -1,0 +1,21 @@
+-- SELECT day::text, status, orders, cards, revenue FROM ( SELECT (o.created_at AT TIME ZONE $3)::date AS day, o.status, count(*)::int AS orders, sum(o.quantity)::bigint AS cards, sum(o.total_amount)::numeric(18, 2)::text AS revenue FROM orders o WHERE o.created_at >= ($1::date::timestamp AT TIME ZONE $3) AND o.created_at < (($2::date + 1)::timestamp AT TIME ZONE $3) GROUP BY 1, 2 ) cells
+-- params: ["2026-11-06","2026-11-26","Asia/Jakarta"]
+
+Subquery Scan on cells  (cost=77746.55..121956.45 rows=999800 width=84) (actual time=673.099..673.501 rows=58 loops=1)
+  Buffers: shared hit=12366
+  ->  HashAggregate  (cost=77746.55..116957.45 rows=999800 width=56) (actual time=673.092..673.482 rows=58 loops=1)
+        Group Key: ((o.created_at AT TIME ZONE 'Asia/Jakarta'::text))::date, o.status
+        Planned Partitions: 16  Batches: 1  Memory Usage: 3121kB
+        Buffers: shared hit=12366
+        ->  Seq Scan on orders o  (cost=0.00..32365.00 rows=999800 width=22) (actual time=8.248..421.096 rows=1000000 loops=1)
+              Filter: ((created_at >= '2026-11-05 17:00:00+00'::timestamp with time zone) AND (created_at < '2026-11-26 17:00:00+00'::timestamp with time zone))
+              Buffers: shared hit=12366
+Settings: effective_cache_size = '2GB', work_mem = '16MB', random_page_cost = '1.1'
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.254 ms
+JIT:
+  Functions: 9
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 0.905 ms (Deform 0.271 ms), Inlining 0.000 ms, Optimization 0.346 ms, Emission 7.909 ms, Total 9.161 ms
+Execution Time: 676.382 ms

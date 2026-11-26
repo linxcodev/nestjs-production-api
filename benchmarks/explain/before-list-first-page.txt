@@ -1,0 +1,56 @@
+-- SELECT o.id::text AS id, o.order_no, o.status, o.production_line, o.quantity, o.total_amount::text AS total_amount, o.created_at, o.updated_at, c.id AS customer_id, c.name AS customer_name, p.id AS product_id, p.sku AS product_sku, p.name AS product_name FROM orders o JOIN customers c ON c.id = o.customer_id JOIN products p ON p.id = o.product_id ORDER BY o.created_at DESC, o.id DESC LIMIT $1 OFFSET $2
+-- params: [20,0]
+
+Limit  (cost=35664.28..35666.62 rows=20 width=161) (actual time=544.489..554.134 rows=20 loops=1)
+  Buffers: shared hit=12988
+  ->  Gather Merge  (cost=35664.28..132893.37 rows=833334 width=161) (actual time=544.479..554.118 rows=20 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=12988
+        ->  Sort  (cost=34664.26..35705.93 rows=416667 width=161) (actual time=537.585..537.591 rows=20 loops=3)
+              Sort Key: o.created_at DESC, o.id DESC
+              Sort Method: top-N heapsort  Memory: 35kB
+              Buffers: shared hit=12988
+              Worker 0:  Sort Method: top-N heapsort  Memory: 35kB
+              Worker 1:  Sort Method: top-N heapsort  Memory: 35kB
+              ->  Hash Join  (cost=597.12..23576.90 rows=416667 width=161) (actual time=8.653..314.532 rows=333333 loops=3)
+                    Hash Cond: (o.product_id = p.id)
+                    Buffers: shared hit=12900
+                    ->  Hash Join  (cost=595.00..18221.65 rows=416667 width=80) (actual time=8.156..175.123 rows=333333 loops=3)
+                          Hash Cond: (o.customer_id = c.id)
+                          Buffers: shared hit=12801
+                          ->  Parallel Seq Scan on orders o  (cost=0.00..16532.67 rows=416667 width=66) (actual time=0.019..29.347 rows=333333 loops=3)
+                                Buffers: shared hit=12366
+                          ->  Hash  (cost=345.00..345.00 rows=20000 width=18) (actual time=7.872..7.873 rows=20000 loops=3)
+                                Buckets: 32768  Batches: 1  Memory Usage: 1242kB
+                                Buffers: shared hit=435
+                                ->  Seq Scan on customers c  (cost=0.00..345.00 rows=20000 width=18) (actual time=0.020..2.903 rows=20000 loops=3)
+                                      Buffers: shared hit=435
+                    ->  Hash  (cost=1.50..1.50 rows=50 width=27) (actual time=0.082..0.083 rows=50 loops=3)
+                          Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                          Buffers: shared hit=3
+                          ->  Seq Scan on products p  (cost=0.00..1.50 rows=50 width=27) (actual time=0.039..0.049 rows=50 loops=3)
+                                Buffers: shared hit=3
+Settings: effective_cache_size = '2GB', work_mem = '16MB', random_page_cost = '1.1'
+Planning:
+  Buffers: shared hit=122
+Planning Time: 1.284 ms
+Execution Time: 554.589 ms
+
+-- SELECT count(*)::int AS total FROM orders o
+-- params: []
+
+Finalize Aggregate  (cost=14228.47..14228.49 rows=1 width=4) (actual time=69.239..74.886 rows=1 loops=1)
+  Buffers: shared hit=2738
+  ->  Gather  (cost=14228.26..14228.47 rows=2 width=8) (actual time=69.083..74.873 rows=3 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=2738
+        ->  Partial Aggregate  (cost=13228.26..13228.27 rows=1 width=8) (actual time=63.714..63.715 rows=1 loops=3)
+              Buffers: shared hit=2738
+              ->  Parallel Index Only Scan using orders_pkey on orders o  (cost=0.42..12186.59 rows=416667 width=0) (actual time=0.059..43.473 rows=333333 loops=3)
+                    Heap Fetches: 0
+                    Buffers: shared hit=2738
+Settings: effective_cache_size = '2GB', work_mem = '16MB', random_page_cost = '1.1'
+Planning Time: 0.093 ms
+Execution Time: 74.948 ms

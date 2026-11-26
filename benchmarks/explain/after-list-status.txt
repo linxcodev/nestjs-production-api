@@ -1,0 +1,33 @@
+-- SELECT o.id::text AS id, o.order_no, o.status, o.production_line, o.quantity, o.total_amount::text AS total_amount, o.created_at, o.updated_at, c.id AS customer_id, c.name AS customer_name, p.id AS product_id, p.sku AS product_sku, p.name AS product_name FROM orders o JOIN customers c ON c.id = o.customer_id JOIN products p ON p.id = o.product_id WHERE o.status = $1 ORDER BY o.created_at DESC, o.id DESC LIMIT $2
+-- params: ["printing",21]
+
+Limit  (cost=0.87..12.45 rows=21 width=161) (actual time=0.355..0.417 rows=21 loops=1)
+  Buffers: shared hit=89 read=3
+  ->  Nested Loop  (cost=0.87..20409.24 rows=37033 width=161) (actual time=0.354..0.414 rows=21 loops=1)
+        Buffers: shared hit=89 read=3
+        ->  Nested Loop  (cost=0.72..19115.75 rows=37033 width=80) (actual time=0.344..0.387 rows=21 loops=1)
+              Buffers: shared hit=65 read=3
+              ->  Index Scan using idx_orders_status_created_at_id on orders o  (cost=0.42..13333.53 rows=37033 width=66) (actual time=0.037..0.040 rows=21 loops=1)
+                    Index Cond: (status = 'printing'::text)
+                    Buffers: shared hit=2 read=3
+              ->  Memoize  (cost=0.30..0.32 rows=1 width=18) (actual time=0.016..0.016 rows=1 loops=21)
+                    Cache Key: o.customer_id
+                    Cache Mode: logical
+                    Hits: 0  Misses: 21  Evictions: 0  Overflows: 0  Memory Usage: 3kB
+                    Buffers: shared hit=63
+                    ->  Index Scan using customers_pkey on customers c  (cost=0.29..0.31 rows=1 width=18) (actual time=0.002..0.002 rows=1 loops=21)
+                          Index Cond: (id = o.customer_id)
+                          Buffers: shared hit=63
+        ->  Memoize  (cost=0.15..0.17 rows=1 width=27) (actual time=0.001..0.001 rows=1 loops=21)
+              Cache Key: o.product_id
+              Cache Mode: logical
+              Hits: 9  Misses: 12  Evictions: 0  Overflows: 0  Memory Usage: 2kB
+              Buffers: shared hit=24
+              ->  Index Scan using products_pkey on products p  (cost=0.14..0.16 rows=1 width=27) (actual time=0.001..0.001 rows=1 loops=12)
+                    Index Cond: (id = o.product_id)
+                    Buffers: shared hit=24
+Settings: effective_cache_size = '2GB', work_mem = '16MB', random_page_cost = '1.1'
+Planning:
+  Buffers: shared hit=18
+Planning Time: 0.665 ms
+Execution Time: 0.500 ms
