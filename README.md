@@ -10,7 +10,7 @@ with measured numbers and query plans, how a production report goes from **47 se
 seconds**, and to **2 ms** once Redis serves it.
 
 > **Why this exists.** I run the backend of a production and card-printing system that handles
-> about 50,000 orders a day for 50 people across production, warehouse and admin. There, a core
+> about 30,000 orders a day for 50 people across production, warehouse and admin. There, a core
 > production report went from 5 minutes to 0.5 seconds through a query rewrite, indexing and Redis
 > caching. That code is private, so this repo rebuilds the same problems on synthetic data at the
 > same volume (1M orders = 20 days at 50k/day), where anyone can run the numbers again.
